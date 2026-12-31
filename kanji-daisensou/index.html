@@ -698,17 +698,46 @@ function pickQuestion(){
   for (var i = 0; i < pool.length; i++){ x -= weights[i]; if (x <= 0){ item = pool[i]; break; } }
   return item;
 }
+function kanaNorm(t){
+  var map = {'づ':'ず','ぢ':'じ','を':'お','ぁ':'あ','ぃ':'い','ぅ':'う','ぇ':'え','ぉ':'お',
+             'ゃ':'や','ゅ':'ゆ','ょ':'よ','っ':'つ','ゎ':'わ','ー':''};
+  return t.split('').map(function(c){ return map[c] || c; }).join('');
+}
+function readingSimilarity(a, b){
+  var x = kanaNorm(a), y = kanaNorm(b), score = 0;
+  if (x.charAt(0) === y.charAt(0)) score += 4;
+  if (x.charAt(x.length-1) === y.charAt(y.length-1)) score += 2;
+  score -= Math.abs(x.length - y.length) * 1.5;
+  var seen = {};
+  x.split('').forEach(function(c){ seen[c] = true; });
+  y.split('').forEach(function(c){ if (seen[c]) score += 1.2; });
+  // 編集距離（近いほど高得点）
+  var dp = [], i, j;
+  for (i = 0; i <= x.length; i++) dp[i] = [i];
+  for (j = 0; j <= y.length; j++) dp[0][j] = j;
+  for (i = 1; i <= x.length; i++) for (j = 1; j <= y.length; j++)
+    dp[i][j] = Math.min(dp[i-1][j]+1, dp[i][j-1]+1, dp[i-1][j-1] + (x[i-1]===y[j-1]?0:1));
+  score += Math.max(0, 6 - dp[x.length][y.length] * 1.6);
+  return score;
+}
 function makeChoices(item, dir){
   var answer = dir === 'k2y' ? item.reading : item.word;
-  var same = kanjiData.filter(function(r){ return r.grade === item.grade && r.word !== item.word; });
-  var others = kanjiData.filter(function(r){ return r.grade !== item.grade && r.word !== item.word; });
-  shuffle(same); shuffle(others);
   var seen = {}, choices = [answer]; seen[answer] = true;
-  same.concat(others).forEach(function(r){
-    if (choices.length >= 4) return;
+  // 読みが似たもの（ひっかけ）を優先。同音異義・濁点・長音・促音の違いなど
+  var cands = kanjiData.filter(function(r){ return r.word !== item.word; }).map(function(r){
     var v = dir === 'k2y' ? r.reading : r.word;
-    if (!seen[v]){ seen[v] = true; choices.push(v); }
-  });
+    var sc = readingSimilarity(item.reading, r.reading);
+    if (r.grade === item.grade) sc += 1.5;
+    if (dir === 'y2k' && r.word.charAt(0) === item.word.charAt(0)) sc += 2;
+    return {v:v, sc:sc + Math.random() * 2.5};
+  }).filter(function(c){ return !seen[c.v]; })
+    .sort(function(a,b){ return b.sc - a.sc; });
+  var pool = cands.slice(0, 14);
+  while (choices.length < 4 && pool.length){
+    var idx = Math.floor(Math.pow(Math.random(), 1.6) * pool.length);
+    var pick = pool.splice(idx, 1)[0];
+    if (!seen[pick.v]){ seen[pick.v] = true; choices.push(pick.v); }
+  }
   return shuffle(choices);
 }
 function shuffle(a){ for (var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
