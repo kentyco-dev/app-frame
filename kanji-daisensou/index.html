@@ -261,6 +261,7 @@
         <div class="chips">
           <button class="chip on" id="autoChip">正解で自動出撃 ON</button>
           <button class="chip on" id="reviewChip">復習まぜる ON</button>
+          <button class="chip" id="hardChip">🔥超激ムズ OFF</button>
         </div>
       </div>
     </div>
@@ -325,7 +326,7 @@ function updateDataNote(){
 }
 
 /* ===== 状態 ===== */
-var sel = {grade:'小3', mode:'k2y', auto:true, review:true};
+var sel = {grade:'小3', mode:'k2y', auto:true, review:true, hard:false};
 try {
   var savedSel = JSON.parse(__safeStorage.getItem('kanjiDaisensouSel') || 'null');
   if (savedSel) sel = Object.assign(sel, savedSel);
@@ -363,10 +364,10 @@ var soundOn = true, audioCtx = null;
 function newGame(){
   var gi = Math.max(0, GRADES.indexOf(sel.grade));
   return {
-    running:true, over:false, t:0, gradeIdx:gi,
-    money:160, moneyMax:1200, combo:0, maxCombo:0, cannon:0,
+    running:true, over:false, t:0, gradeIdx:gi, hard:!!sel.hard, qTimeLeft:0,
+    money:sel.hard?100:160, moneyMax:1200, combo:0, maxCombo:0, cannon:0,
     units:[], enemies:[], effects:[], particles:[], pending:[], shake:0, usedUnits:{},
-    ownBaseHp:1000, ownBaseMax:1000, enemyBaseHp:780 + gi*80, enemyBaseMax:780 + gi*80,
+    ownBaseHp:sel.hard?800:1000, ownBaseMax:sel.hard?800:1000, enemyBaseHp:(780 + gi*80)*(sel.hard?1.6:1), enemyBaseMax:(780 + gi*80)*(sel.hard?1.6:1),
     spawnTimer:1.2, spawnCount:0, autoTimer:0, autoIdx:0,
     autoPlan:[0,0,1,0,2,1,0,3,2,1,0,4,3,2],
     unitCd:[0,0,0,0,0],
@@ -401,7 +402,7 @@ document.querySelectorAll('#modeChips .chip').forEach(function(b){
   b.classList.toggle('on', b.dataset.mode === sel.mode);
   b.onclick = function(){ sel.mode = b.dataset.mode; refreshChips(); saveSel(); };
 });
-var autoChip = document.getElementById('autoChip'), reviewChip = document.getElementById('reviewChip');
+var autoChip = document.getElementById('autoChip'), reviewChip = document.getElementById('reviewChip'), hardChip = document.getElementById('hardChip');
 function refreshChips(){
   if (typeof gradeSelect !== 'undefined' && gradeSelect) gradeSelect.value = sel.grade;
   document.querySelectorAll('#modeChips .chip').forEach(function(b){ b.classList.toggle('on', b.dataset.mode === sel.mode); });
@@ -409,9 +410,12 @@ function refreshChips(){
   autoChip.textContent = '正解で自動出撃 ' + (sel.auto ? 'ON' : 'OFF');
   reviewChip.classList.toggle('on', sel.review);
   reviewChip.textContent = '復習まぜる ' + (sel.review ? 'ON' : 'OFF');
+  hardChip.classList.toggle('on', sel.hard);
+  hardChip.textContent = '🔥超激ムズ ' + (sel.hard ? 'ON' : 'OFF');
 }
 autoChip.onclick = function(){ sel.auto = !sel.auto; refreshChips(); saveSel(); };
 reviewChip.onclick = function(){ sel.review = !sel.review; refreshChips(); saveSel(); };
+hardChip.onclick = function(){ sel.hard = !sel.hard; refreshChips(); saveSel(); };
 function saveSel(){ try{ __safeStorage.setItem('kanjiDaisensouSel', JSON.stringify(sel)); }catch(e){} }
 refreshChips(); renderGradeCounts(); loadFromSheet(); updateDataNote();
 loadAccount(document.getElementById('nameInput').value);
@@ -710,7 +714,7 @@ function nextQuestion(){
   if (!G || G.over) return;
   var item = pickQuestion();
   var dir = sel.mode === 'mix' ? (Math.random() < .5 ? 'k2y' : 'y2k') : sel.mode;
-  G.current = item; G.currentDir = dir; G.locked = false;
+  G.current = item; G.currentDir = dir; G.locked = false; G.qTimeLeft = G.hard ? 8 : 0;
   document.getElementById('qKind').textContent =
     (dir === 'k2y' ? 'よみかたは？' : 'どの漢字？') + '（' + item.grade + '）';
   document.getElementById('qWord').textContent = dir === 'k2y' ? item.word : item.reading;
@@ -744,7 +748,7 @@ function answer(choice, btn){
   });
   if (ok){
     G.qCorrect++; G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo);
-    var gain = 50 + Math.min(45, G.combo * 3);
+    var gain = Math.round((50 + Math.min(45, G.combo * 3)) * (G.hard ? .55 : 1));
     G.money = Math.min(G.moneyMax, G.money + gain);
     if (G.cannon < 12) G.cannon++;
     st.c++; ss.c++;
@@ -754,8 +758,8 @@ function answer(choice, btn){
     setTimeout(nextQuestion, 520);
   } else {
     G.combo = 0; st.m++; ss.m++;
-    btn.classList.add('wrong');
-    fb.textContent = '❌ 正解は ' + item.word + '（' + item.reading + '）';
+    if (btn) btn.classList.add('wrong');
+    fb.textContent = (choice === '__timeout__' ? '⏰ 時間切れ！正解は ' : '❌ 正解は ') + item.word + '（' + item.reading + '）';
     fb.style.color = '#b91c1c';
     beep(180, .22, 'square');
     G.requeue.push({item:item, at:G.qTotal + 3});
@@ -798,18 +802,18 @@ document.getElementById('soundBtn').onclick = function(){
 function spawnEnemy(){
   G.spawnCount++;
   var gi = G.gradeIdx, n = G.spawnCount;
-  var boss = n % 12 === 0;
+  var boss = n % (G.hard ? 8 : 12) === 0;
   var tank = !boss && n % 5 === 0;
   var fast = !boss && !tank && n % 3 === 0;
-  var scale = 1.12 + gi * .16 + G.t / 240;
+  var scale = (1.12 + gi * .16 + G.t / 240) * (G.hard ? 2.3 : 1);
   var pool = poolForGrade();
   var glyph = pool[Math.floor(Math.random()*pool.length)].word.charAt(0);
   G.enemies.push({
     x:138, glyph:glyph, boss:boss,
     hp:(boss?920:tank?470:fast?80:140)*scale,
     maxHp:(boss?920:tank?470:fast?80:140)*scale,
-    atk:(boss?42:tank?24:fast?11:16)*(1+gi*.1),
-    speed:boss?17:tank?20:fast?58:34,
+    atk:(boss?42:tank?24:fast?11:16)*(1+gi*.1)*(G.hard?1.6:1),
+    speed:(boss?17:tank?20:fast?58:34)*(G.hard?1.45:1),
     range:boss?52:38, size:boss?62:tank?48:fast?26:34,
     kind:boss?3:tank?2:fast?1:0,
     atkTimer:0, phase:Math.random()*6, flash:0
@@ -824,13 +828,19 @@ function showBanner(text){
 }
 function step(dt){
   G.t += dt;
-  G.money = Math.min(G.moneyMax, G.money + 9 * dt);
+  if (G.hard && G.current && !G.locked && !G.over){
+    G.qTimeLeft -= dt;
+    var qc = document.getElementById('qCount');
+    if (qc) qc.textContent = '⏰ ' + Math.max(0, G.qTimeLeft).toFixed(1) + '秒';
+    if (G.qTimeLeft <= 0) answer('__timeout__', null);
+  }
+  G.money = Math.min(G.moneyMax, G.money + (G.hard ? 5 : 9) * dt);
   for (var i=0;i<G.unitCd.length;i++) G.unitCd[i] = Math.max(0, G.unitCd[i]-dt);
 
   G.spawnTimer -= dt;
   if (G.spawnTimer <= 0){
     spawnEnemy();
-    G.spawnTimer = Math.max(1.55, 2.7 - G.t/90 - G.gradeIdx*.07);
+    G.spawnTimer = Math.max(1.55, 2.7 - G.t/90 - G.gradeIdx*.07) * (G.hard ? .62 : 1);
   }
   for (var pi = G.pending.length - 1; pi >= 0; pi--){
     if (G.t >= G.pending[pi].at){
@@ -1290,6 +1300,7 @@ function tryLandscape(){
   /* 出撃時は、すでに横向きでなければ何もしない（ボタンで切り替える） */
 }
 function startGame(){
+  if (sel.hard) setTimeout(function(){ showBanner('🔥超激ムズ！'); }, 60);
   tryLandscape();
   var name = document.getElementById('nameInput').value.trim() || 'たいちょう';
   try{ __safeStorage.setItem('kanjiDaisensouName', name); }catch(e){}
