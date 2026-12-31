@@ -596,7 +596,7 @@ function summon(i, free){
   account.unitXp[i] = (account.unitXp[i] || 0) + 3;
   saveAccountLocal(); renderUnitLevels();
   poofFx(sx, 318, u.kind === 3);
-  beep(520, .07, 'triangle');
+  sfxSummon();
   return true;
 }
 function queueSummon(idx, delay){
@@ -630,7 +630,7 @@ function sweep(dmg, label){
   if (!G || G.over) return;
   G.shake = .5;
   showBanner(label);
-  beep(110, .4, 'sawtooth');
+  sfxSweep();
   G.effects.push({type:'ring', x:820, y:300, t:.65, r:30});
   G.enemies.forEach(function(e){
     poofFx(e.x, 300, true);
@@ -655,7 +655,7 @@ function fireCannon(){
   var baseDmg = [0,40,90,190][lv];
   G.shake = [.0,.45,.75,1.15][lv];
   showBanner(lv === 3 ? 'にゃんこ砲 MAX！！' : lv === 2 ? 'にゃんこ砲 Lv.2！' : 'にゃんこ砲！');
-  beep(190 - lv * 35, .3 + lv * .12, 'sawtooth');
+  sfxCannon(lv);
   for (var r = 0; r < lv; r++)
     G.effects.push({type:'ring', x:820, y:290, t:.65 + r * .15, r:30 + r * 36});
   beamFx(800, 288, 130, 292, '#ec4899');
@@ -786,14 +786,14 @@ function answer(choice, btn){
     st.c++; ss.c++;
     fb.textContent = '⭕ ' + item.word + '（' + item.reading + '） +' + gain + '円' + onCorrectSummon();
     fb.style.color = '#15803d';
-    beep(660 + Math.min(440, G.combo * 40), .12, 'sine');
+    sfxCorrect(G.combo);
     setTimeout(nextQuestion, 520);
   } else {
     G.combo = 0; st.m++; ss.m++;
     if (btn) btn.classList.add('wrong');
     fb.textContent = (choice === '__timeout__' ? '⏰ 時間切れ！正解は ' : '❌ 正解は ') + item.word + '（' + item.reading + '）';
     fb.style.color = '#b91c1c';
-    beep(180, .22, 'square');
+    sfxWrong();
     G.requeue.push({item:item, at:G.qTotal + 3});
     setTimeout(nextQuestion, 1500);
   }
@@ -802,19 +802,87 @@ function answer(choice, btn){
   speak(item.reading);
 }
 
-/* ===== 音声 ===== */
-function beep(freq, dur, type){
-  if (!soundOn) return;
+/* ===== 音声：効果音＋バトルBGM（Web Audioで生成） ===== */
+function ensureAudio(){
+  if (!soundOn) return null;
   try{
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = type || 'sine'; o.frequency.value = freq;
-    g.gain.setValueAtTime(.12, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + dur);
-    o.connect(g); g.connect(audioCtx.destination);
-    o.start(); o.stop(audioCtx.currentTime + dur);
-  }catch(e){}
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }catch(e){ return null; }
 }
+function tone(freq, dur, type, vol, delay, slideTo){
+  var ctx = ensureAudio(); if (!ctx) return;
+  var t = ctx.currentTime + (delay || 0);
+  var o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(vol || .12, t);
+  g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(t); o.stop(t + dur + .02);
+}
+function noiseFx(dur, vol, delay, filterFreq){
+  var ctx = ensureAudio(); if (!ctx) return;
+  var t = ctx.currentTime + (delay || 0);
+  var len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+  var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  var src = ctx.createBufferSource(); src.buffer = buf;
+  var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filterFreq || 1200;
+  var g = ctx.createGain();
+  g.gain.setValueAtTime(vol || .15, t);
+  g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  src.connect(f); f.connect(g); g.connect(ctx.destination);
+  src.start(t);
+}
+function beep(freq, dur, type){ tone(freq, dur, type, .12, 0); }
+function sfxCorrect(combo){
+  var base = 660 + Math.min(440, combo * 30);
+  tone(base, .1, 'sine', .14, 0);
+  tone(base * 1.25, .12, 'sine', .14, .07);
+  tone(base * 1.5, .16, 'triangle', .12, .14);
+}
+function sfxWrong(){ tone(220, .25, 'square', .1, 0, 140); tone(185, .3, 'square', .08, .08, 110); }
+function sfxSummon(){ tone(500, .09, 'triangle', .1, 0, 900); noiseFx(.08, .05, 0, 2500); }
+function sfxSweep(){ noiseFx(.45, .22, 0, 900); tone(120, .45, 'sawtooth', .16, 0, 45); }
+function sfxCannon(lv){
+  noiseFx(.35 + lv * .18, .2 + lv * .05, 0, 700);
+  tone(200 - lv * 35, .35 + lv * .15, 'sawtooth', .18, 0, 40);
+  tone(1200, .3, 'sine', .07, .02, 2400);
+}
+function sfxWin(){ [523,659,784,1047,784,1047].forEach(function(f,i){ tone(f,.22,'triangle',.14,i*.13); }); }
+function sfxLose(){ [392,330,262,196].forEach(function(f,i){ tone(f,.3,'triangle',.12,i*.18); }); }
+function sfxClick(){ tone(700, .06, 'triangle', .08, 0, 1000); }
+/* バトルBGM：チップチューン風ループ（Am–F–C–G） */
+var bgmTimer = null, bgmStep = 0;
+var BGM_CHORDS = [
+  {bass:110.0, arp:[440,523,659,880]},   // Am
+  {bass:87.3,  arp:[349,440,523,698]},   // F
+  {bass:130.8, arp:[523,659,784,1047]},  // C
+  {bass:98.0,  arp:[392,494,587,784]}    // G
+];
+function bgmTick(){
+  if (!soundOn || !G || G.over) return;
+  var bar = Math.floor(bgmStep / 16) % 4, step = bgmStep % 16;
+  var ch = BGM_CHORDS[bar];
+  if (step % 4 === 0) noiseFx(.12, .16, 0, 300);            // キック
+  if (step % 4 === 2) noiseFx(.05, .05, 0, 6000);           // ハット
+  if (step % 2 === 0) tone(ch.bass * (step % 8 === 6 ? 1.5 : 1), .16, 'triangle', .11, 0);
+  tone(ch.arp[step % 4], .11, 'square', .028, 0);           // アルペジオ
+  if (step === 0 || step === 10) tone(ch.arp[2] * 2, .14, 'sine', .035, 0);
+  bgmStep++;
+}
+function startBgm(){
+  stopBgm();
+  if (!soundOn) return;
+  ensureAudio();
+  bgmStep = 0;
+  bgmTimer = setInterval(bgmTick, 100);  // 150BPMの16分
+}
+function stopBgm(){ if (bgmTimer){ clearInterval(bgmTimer); bgmTimer = null; } }
 function speak(text){
   if (!soundOn || !window.speechSynthesis) return;
   try{
@@ -827,7 +895,8 @@ function speak(text){
 document.getElementById('soundBtn').onclick = function(){
   soundOn = !soundOn;
   this.textContent = soundOn ? '♪' : '×';
-  if (!soundOn && window.speechSynthesis) speechSynthesis.cancel();
+  if (!soundOn){ stopBgm(); if (window.speechSynthesis) speechSynthesis.cancel(); }
+  else if (G && !G.over && G.running) startBgm();
 };
 
 /* ===== バトル ===== */
@@ -1343,7 +1412,7 @@ function startGame(){
   document.getElementById('result').classList.add('hidden');
   document.getElementById('feedback').textContent = '';
   showBanner('出撃！');
-  beep(523,.12,'triangle'); setTimeout(function(){beep(784,.16,'triangle');},130);
+  sfxClick(); startBgm();
   nextQuestion();
 }
 function endGame(win){
@@ -1390,7 +1459,7 @@ function endGame(win){
   setTimeout(function(){
     document.getElementById('result').classList.remove('hidden');
   }, 900);
-  beep(win?880:220,.4,'triangle');
+  stopBgm(); if (win) sfxWin(); else sfxLose();
   // GASへ記録（プレビュー時は無効）
   if (typeof google !== 'undefined' && google.script && google.script.run){
     var name = document.getElementById('nameInput').value.trim() || 'たいちょう';
@@ -1409,12 +1478,12 @@ document.getElementById('optionBtn').onclick = function(){
 };
 document.getElementById('startBtn').onclick = startGame;
 document.getElementById('againBtn').onclick = startGame;
-document.getElementById('lobbyBtn').onclick = function(){
+document.getElementById('lobbyBtn').onclick = function(){ stopBgm();
   document.getElementById('result').classList.add('hidden');
   document.getElementById('lobby').classList.remove('hidden');
   G = null; draw();
 };
-document.getElementById('quitBtn').onclick = function(){
+document.getElementById('quitBtn').onclick = function(){ stopBgm();
   if (G && !G.over && !confirm('バトルをやめてロビーにもどる？')) return;
   G = null;
   document.getElementById('lobby').classList.remove('hidden');
