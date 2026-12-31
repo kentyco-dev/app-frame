@@ -39,6 +39,8 @@
   .unitCard .cd{position:absolute;left:0;bottom:0;height:6px;background:#f59e0b;border-radius:0 0 10px 10px;width:0%}
   #cannonCard{background:linear-gradient(#ffe4f1,#ffb3d9)}
   #cannonCard.ready{animation:pulse .7s infinite alternate}
+  #cannonCard.lv2{background:linear-gradient(#fef3c7,#f59e0b)}
+  #cannonCard.lv3{background:linear-gradient(#fde68a,#ef4444);color:#fff}
   @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.06)}}
   #quiz{flex:1;min-height:0;margin:2px 8px 8px;display:flex;flex-direction:column;background:rgba(255,255,255,.96);border:4px solid #222;border-radius:20px;padding:10px 12px 12px;}
   #qBody{flex:1;min-height:0;display:flex;gap:12px;align-items:stretch}
@@ -627,21 +629,33 @@ function sweep(dmg, label){
   });
   G.enemyBaseHp -= 35;
 }
+function cannonLevel(){
+  if (!G) return 0;
+  return G.cannon >= 12 ? 3 : G.cannon >= 8 ? 2 : G.cannon >= 5 ? 1 : 0;
+}
 function fireCannon(){
-  if (!G || !G.running || G.over || G.cannon < 5) return;
+  var lv = cannonLevel();
+  if (!G || !G.running || G.over || lv < 1) return;
   G.cannon = 0;
-  G.shake = .45;
-  G.effects.push({type:'ring', x:820, y:290, t:.65, r:30});
-  showBanner('にゃんこ砲！');
-  beep(160, .35, 'sawtooth');
+  var dmg = [0,150,320,650][lv];
+  var knock = [0,70,130,230][lv];
+  var baseDmg = [0,40,90,190][lv];
+  G.shake = [.0,.45,.75,1.15][lv];
+  showBanner(lv === 3 ? 'にゃんこ砲 MAX！！' : lv === 2 ? 'にゃんこ砲 Lv.2！' : 'にゃんこ砲！');
+  beep(190 - lv * 35, .3 + lv * .12, 'sawtooth');
+  for (var r = 0; r < lv; r++)
+    G.effects.push({type:'ring', x:820, y:290, t:.65 + r * .15, r:30 + r * 36});
   beamFx(800, 288, 130, 292, '#ec4899');
+  if (lv >= 2){ beamFx(800, 262, 130, 268, '#f59e0b'); beamFx(800, 314, 130, 316, '#38bdf8'); }
+  if (lv >= 3){ beamFx(800, 236, 130, 244, '#a855f7'); beamFx(800, 340, 130, 340, '#22c55e');
+    for (var i = 0; i < 5; i++) poofFx(180 + i * 150, 240, true); }
   G.enemies.forEach(function(e){
     poofFx(e.x, 300, true);
-    hitFx(e.x, 292, 150, '#ec4899');
-    e.hp -= 150; e.x = Math.max(120, e.x - 70); e.flash = .25;
+    hitFx(e.x, 292, dmg, '#ec4899');
+    e.hp -= dmg; e.x = Math.max(120, e.x - knock); e.flash = .25;
     G.effects.push({x:e.x, y:250, t:.5, text:'💥'});
   });
-  G.enemyBaseHp -= 40;
+  G.enemyBaseHp -= baseDmg;
 }
 
 /* ===== クイズ ===== */
@@ -726,7 +740,7 @@ function answer(choice, btn){
     G.qCorrect++; G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo);
     var gain = 50 + Math.min(45, G.combo * 3);
     G.money = Math.min(G.moneyMax, G.money + gain);
-    if (G.cannon < 5) G.cannon++;
+    if (G.cannon < 12) G.cannon++;
     st.c++; ss.c++;
     fb.textContent = '⭕ ' + item.word + '（' + item.reading + '） +' + gain + '円' + onCorrectSummon();
     fb.style.color = '#15803d';
@@ -1194,8 +1208,12 @@ function updateHud(){
   document.getElementById('moneyPill').textContent = '💰 ' + Math.floor(G.money) + '円';
   document.getElementById('comboPill').textContent =
     (G.combo >= 5 ? '🔥' : '') + G.combo + 'コンボ';
-  document.getElementById('cannonCost').textContent = G.cannon >= 5 ? '発射OK!!' : G.cannon + '/5';
-  cannonCard.classList.toggle('ready', G.cannon >= 5);
+  var clv = cannonLevel();
+  document.getElementById('cannonCost').textContent =
+    clv === 3 ? 'Lv.3 MAX!!' : clv >= 1 ? 'Lv.' + clv + ' 発射OK!!' : G.cannon + '/5';
+  cannonCard.classList.toggle('ready', clv >= 1);
+  cannonCard.classList.toggle('lv2', clv === 2);
+  cannonCard.classList.toggle('lv3', clv === 3);
   cannonCard.disabled = G.cannon < 5;
   UNITS.forEach(function(u,i){
     cardEls[i].disabled = G.money < u.cost || G.unitCd[i] > 0;
