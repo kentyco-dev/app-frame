@@ -41,7 +41,7 @@
   .unitCard:disabled{filter:grayscale(.9);opacity:.55;cursor:default}
   .unitCard .face{font-size:26px;line-height:1.05;display:block}
   .unitCard .uname{font-size:11px;font-weight:900;display:block;white-space:nowrap;overflow:hidden}
-  .unitCard .cost{font-size:12px;font-weight:900;color:#b45309;display:block}
+  .unitCard .cost{font-size:11px;font-weight:900;color:#b45309;display:block;white-space:nowrap}
   .unitCard .cd{position:absolute;left:0;bottom:0;height:6px;background:#f59e0b;border-radius:0 0 10px 10px;width:0%}
   #cannonCard{background:linear-gradient(#ffe4f1,#ffb3d9)}
   #cannonCard.ready{animation:pulse .7s infinite alternate}
@@ -50,12 +50,12 @@
   @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.06)}}
   #quiz{flex:1;min-height:0;margin:2px 8px 8px;display:flex;flex-direction:column;background:rgba(255,255,255,.96);border:4px solid #222;border-radius:20px;padding:10px 12px 12px;}
   #qBody{flex:1;min-height:0;display:flex;gap:12px;align-items:stretch}
-  #qMain{flex:0 0 36%;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+  #qMain{flex:0 0 32%;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
   #choices{flex:1;min-height:0}
   #qLabel{font-size:14px;font-weight:900;color:#0369a1;display:flex;justify-content:space-between;gap:8px}
   #qWord{text-align:center;font-size:clamp(38px,9vw,58px);font-weight:900;line-height:1.15;margin:2px 0}
   #qHint{text-align:center;font-size:14px;color:#555;min-height:20px;font-weight:700}
-  #choices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr 1fr;gap:8px}
+  #choices{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:7px}
   .choice{font-family:inherit;font-size:clamp(20px,4.6vw,30px);font-weight:900;padding:6px;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;overflow:hidden;white-space:normal;overflow-wrap:anywhere;word-break:break-all;border-radius:16px;border:3px solid #222;background:#fff7d6;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.3)}
   .choice:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
   .choice.correct{background:#4ade80!important;color:#052e16}
@@ -137,15 +137,16 @@
   #xpBarWrap{height:12px;background:#e5e7eb;border:2.5px solid #222;border-radius:999px;overflow:hidden;margin:6px 0}
   #xpBar{height:100%;width:0%;background:linear-gradient(90deg,#f59e0b,#ec4899);transition:width .5s}
   .unitCard .ubottom{display:flex;align-items:center;justify-content:center;gap:4px}
-  .unitCard .ulv{background:#7c3aed;color:#fff;font-size:10px;font-weight:900;border:2px solid #222;border-radius:999px;padding:0 5px;line-height:1.35}
+  .unitCard .ulv{background:#7c3aed;color:#fff;font-size:9px;white-space:nowrap;font-weight:900;border:2px solid #222;border-radius:999px;padding:0 5px;line-height:1.35}
   #dataNote{font-size:12.5px;color:#555;font-weight:700;margin-top:10px}
   /* iPhone 12 mini 最適化：被りなしで1画面 */
   #app{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
   @media (max-width:430px){
     #hud{gap:5px;padding:6px 6px}
-    .pill{font-size:13px;padding:3px 8px}
+    .pill{font-size:12px;padding:3px 7px}
+    #hud{gap:4px}
     .rotateBtn{font-size:12px;padding:5px 9px;white-space:nowrap}
-    .hudBtn{width:36px;height:36px;flex:none}
+    .hudBtn{width:34px;height:34px;flex:none;font-size:16px}
     #stagePill,#rotateHint{display:none!important}
     .pill{font-size:12.5px;padding:3px 8px}
     .rotateBtn{font-size:12.5px;padding:5px 9px}
@@ -173,6 +174,11 @@
     #gradeSelect{font-size:18px;padding:8px 12px}
   }
   @media (max-height:430px){
+    #choices{gap:5px}
+    .choice{font-size:17px!important;padding:2px!important;border-radius:12px}
+    .choice.long{font-size:15px!important}
+    .choice.xlong{font-size:13px!important}
+    #feedback{font-size:14px;min-height:18px;margin-top:4px}
     #hud{padding:4px 8px;gap:6px}
     .pill{font-size:12.5px;padding:2px 9px}
     .rotateBtn{font-size:12.5px;padding:4px 10px}
