@@ -26,7 +26,9 @@
   @media (orientation:portrait){#rotateHint{display:inline-block}#qWord{font-size:44px!important}.choice{font-size:21px!important;padding:4px!important}}
   #fieldWrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
   canvas#field{display:block;width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:960/420}
-  #banner{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;font-size:min(11vw,72px);font-weight:900;color:#fff;-webkit-text-stroke:3px #222;text-shadow:0 6px 0 rgba(0,0,0,.3);letter-spacing:.04em}
+  #banner{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;
+    font-size:min(8.5vw,54px);font-weight:900;color:#fde047;white-space:nowrap;text-align:center;padding:0 8px;
+    text-shadow:3px 0 0 #222,-3px 0 0 #222,0 3px 0 #222,0 -3px 0 #222,2px 2px 0 #222,-2px 2px 0 #222,2px -2px 0 #222,-2px -2px 0 #222,0 7px 0 rgba(0,0,0,.35)}
   #units{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:6px 8px 2px}
   .unitCard{position:relative;border:3px solid #222;border-radius:14px;background:linear-gradient(#fff,#e8f6ff);padding:5px 2px 4px;text-align:center;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.3);font-family:inherit}
   .unitCard:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
@@ -195,10 +197,6 @@
 </style>
 </head>
 <body>
-<div id="errBox"></div>
-<script>window.__lastCp='開始';
-window.__cp=function(t){window.__lastCp=t;var b=document.getElementById('errBox');if(b){b.style.display='block';b.style.background='#0369a1';b.textContent='読み込み中: '+t;}};
-window.addEventListener('error',function(e){if(e.target&&e.target!==window)return;var b=document.getElementById('errBox');if(b){b.style.display='block';b.style.background='#b91c1c';b.textContent='エラー: '+(e.message||e.type)+'（段階: '+window.__lastCp+'）';}},true);</script>
 <div id="app">
   <div id="hud">
     <span class="pill" id="stagePill">かんじ大戦争</span>
@@ -277,7 +275,6 @@ window.addEventListener('error',function(e){if(e.target&&e.target!==window)retur
 var KANJI_FALLBACK = [["小1", "学校", "がっこう", "校", "べんきょうするところ"], ["小1", "先生", "せんせい", "先", "おしえてくれる人"], ["小1", "大きい", "おおきい", "大", "ちいさい の はんたい"], ["小1", "小さい", "ちいさい", "小", "おおきい の はんたい"], ["小1", "山", "やま", "山", "たかくのぼる"], ["小1", "川", "かわ", "川", "みずがながれる"], ["小1", "雨", "あめ", "雨", "そらからふる"], ["小1", "空", "そら", "空", "くもがうかぶ"], ["小1", "森", "もり", "森", "木がたくさん"], ["小1", "花", "はな", "花", "さくらも これ"], ["小1", "犬", "いぬ", "犬", "ワンとほえる"], ["小1", "車", "くるま", "車", "どうろをはしる"], ["小1", "本", "ほん", "本", "よむもの"], ["小1", "子ども", "こども", "子", "おとなの はんたい"], ["小1", "力", "ちから", "力", "つよいときにいる"], ["小2", "電車", "でんしゃ", "電", "せんろをはしる"], ["小2", "天気", "てんき", "天", "はれ・あめ・くもり"], ["小2", "午前", "ごぜん", "午", "朝から昼まで"], ["小2", "午後", "ごご", "後", "昼から夕方まで"], ["小2", "時間", "じかん", "時", "とけいで見る"], ["小2", "読む", "よむ", "読", "本を◯◯"], ["小2", "書く", "かく", "書", "字を◯◯"], ["小2", "話す", "はなす", "話", "ことばでつたえる"], ["小2", "聞く", "きく", "聞", "耳で◯◯"], ["小2", "新しい", "あたらしい", "新", "ふるい の はんたい"], ["小2", "強い", "つよい", "強", "よわい の はんたい"], ["小2", "明るい", "あかるい", "明", "くらい の はんたい"], ["小2", "海", "うみ", "海", "しお水がいっぱい"], ["小2", "魚", "さかな", "魚", "水の中をおよぐ"], ["小2", "会社", "かいしゃ", "社", "おとながはたらくところ"], ["小3", "漢字", "かんじ", "漢", "いまべんきょう中"], ["小3", "練習", "れんしゅう", "練", "くりかえしてうまくなる"], ["小3", "勉強", "べんきょう", "勉", "学ぶこと"], ["小3", "病院", "びょういん", "病", "病気のときに行く"], ["小3", "医者", "いしゃ", "医", "病気をなおす人"], ["小3", "薬", "くすり", "薬", "病気のときにのむ"], ["小3", "旅行", "りょこう", "旅", "遠くへ出かける"], ["小3", "地図", "ちず", "図", "道や場所がわかる"], ["小3", "島", "しま", "島", "海にかこまれた土地"], ["小3", "橋", "はし", "橋", "川をわたる"], ["小3", "駅", "えき", "駅", "電車がとまる"], ["小3", "銀行", "ぎんこう", "銀", "お金をあずける"], ["小3", "動物", "どうぶつ", "動", "犬や猫のなかま"], ["小3", "速い", "はやい", "速", "おそい の はんたい"], ["小3", "始まる", "はじまる", "始", "終わる の はんたい"], ["小4", "信号", "しんごう", "信", "赤・黄・青"], ["小4", "飛行機", "ひこうき", "飛", "空をとぶ乗り物"], ["小4", "機械", "きかい", "機", "工場などで動く"], ["小4", "写真", "しゃしん", "写", "カメラでとる"], ["小4", "映画", "えいが", "映", "スクリーンで見る"], ["小4", "音楽", "おんがく", "楽", "歌や演奏"], ["小4", "料理", "りょうり", "料", "ごはんを作ること"], ["小4", "野菜", "やさい", "菜", "にんじん・キャベツ"], ["小4", "果物", "くだもの", "果", "りんご・みかん"], ["小4", "卒業", "そつぎょう", "卒", "学校を終える"], ["小4", "入学", "にゅうがく", "入", "学校に入る"], ["小4", "試験", "しけん", "験", "テストのこと"], ["小4", "問題", "もんだい", "問", "答えるもの"], ["小4", "考える", "かんがえる", "考", "頭を使う"], ["小4", "働く", "はたらく", "働", "仕事をすること"], ["小5", "政治", "せいじ", "政", "国や町を動かす"], ["小5", "経済", "けいざい", "経", "お金や物の流れ"], ["小5", "歴史", "れきし", "歴", "昔の出来事"], ["小5", "地理", "ちり", "理", "土地や国の様子"], ["小5", "図書館", "としょかん", "館", "本を借りる場所"], ["小5", "新聞", "しんぶん", "聞", "ニュースがのる"], ["小5", "放送", "ほうそう", "放", "テレビやラジオ"], ["小5", "情報", "じょうほう", "情", "知らせ・データ"], ["小5", "環境", "かんきょう", "環", "まわりの自然や条件"], ["小5", "災害", "さいがい", "災", "地震や洪水の被害"], ["小5", "防災", "ぼうさい", "防", "災害に備える"], ["小5", "責任", "せきにん", "責", "引き受ける役目"], ["小5", "義務", "ぎむ", "義", "しなければならないこと"], ["小5", "権利", "けんり", "権", "できることが認められたもの"], ["小5", "調査", "ちょうさ", "調", "くわしく調べる"], ["小6", "憲法", "けんぽう", "憲", "国のいちばんの決まり"], ["小6", "国会", "こっかい", "国", "法律を作る場所"], ["小6", "内閣", "ないかく", "閣", "総理大臣と大臣たち"], ["小6", "裁判", "さいばん", "裁", "争いを法で決める"], ["小6", "法律", "ほうりつ", "律", "国が決めたルール"], ["小6", "税金", "ぜいきん", "税", "国や町に納めるお金"], ["小6", "選挙", "せんきょ", "選", "代表を選ぶ投票"], ["小6", "国際", "こくさい", "際", "国と国のあいだ"], ["小6", "貿易", "ぼうえき", "貿", "外国と物を売り買い"], ["小6", "産業", "さんぎょう", "産", "物やサービスを作る仕事"], ["小6", "宇宙", "うちゅう", "宇", "地球の外の広い世界"], ["小6", "惑星", "わくせい", "惑", "地球や火星のなかま"], ["小6", "筋肉", "きんにく", "筋", "体を動かす部分"], ["小6", "血液", "けつえき", "血", "体の中を流れる赤い液体"], ["小6", "予防", "よぼう", "予", "病気になる前に防ぐ"], ["中1", "影響", "えいきょう", "響", "他のものに作用すること"], ["中1", "驚く", "おどろく", "驚", "びっくりする"], ["中1", "覚悟", "かくご", "悟", "心を決めること"], ["中1", "観察", "かんさつ", "察", "よく見て調べる"], ["中1", "記憶", "きおく", "憶", "覚えていること"], ["中1", "基礎", "きそ", "礎", "土台・基本"], ["中1", "疑問", "ぎもん", "疑", "わからない点"], ["中1", "距離", "きょり", "距", "離れている長さ"], ["中1", "競争", "きょうそう", "競", "勝ち負けを争う"], ["中1", "強調", "きょうちょう", "強", "強く言って目立たせる"], ["中1", "具体的", "ぐたいてき", "具", "はっきりした形がある"], ["中1", "経験", "けいけん", "験", "実際にやってみたこと"], ["中1", "厳しい", "きびしい", "厳", "甘くない・激しい"], ["中1", "偶然", "ぐうぜん", "偶", "たまたま"], ["中1", "構造", "こうぞう", "構", "組み立て・仕組み"], ["中2", "維持", "いじ", "維", "そのまま保つ"], ["中2", "依頼", "いらい", "依", "頼むこと"], ["中2", "医療", "いりょう", "療", "病気やけがの手当て"], ["中2", "援助", "えんじょ", "援", "助けること"], ["中2", "応募", "おうぼ", "募", "募集に応じる"], ["中2", "価格", "かかく", "価", "値段"], ["中2", "改革", "かいかく", "革", "仕組みを改める"], ["中2", "概念", "がいねん", "概", "大まかな意味・考え"], ["中2", "拡大", "かくだい", "拡", "広げて大きくする"], ["中2", "獲得", "かくとく", "獲", "手に入れる"], ["中2", "患者", "かんじゃ", "患", "病気やけがの人"], ["中2", "危機", "きき", "危", "危ない局面"], ["中2", "規制", "きせい", "規", "決まりで制限する"], ["中2", "規模", "きぼ", "模", "大きさの程度"], ["中2", "供給", "きょうきゅう", "供", "需要に応じて与える"], ["中3", "圧倒", "あっとう", "圧", "相手を完全に上回る"], ["中3", "暗示", "あんじ", "暗", "それとなく示す"], ["中3", "依存", "いぞん", "依", "頼って成り立つ"], ["中3", "遺伝", "いでん", "遺", "親から子へ伝わる性質"], ["中3", "栄養", "えいよう", "栄", "体を育てる成分"], ["中3", "演説", "えんぜつ", "演", "大勢の前で話す"], ["中3", "仮定", "かてい", "仮", "もしもと考える"], ["中3", "過程", "かてい", "程", "物事が進む道筋"], ["中3", "価値", "かち", "価", "値打ち"], ["中3", "監視", "かんし", "監", "見張ること"], ["中3", "犠牲", "ぎせい", "牲", "他のために失うもの"], ["中3", "既存", "きそん", "既", "すでに存在する"], ["中3", "規範", "きはん", "範", "守るべき基準"], ["中3", "客観", "きゃっかん", "客", "個人の考えによらない見方"], ["中3", "業績", "ぎょうせき", "績", "仕事の成果"]];
 </script>
 <script>
-if(window.__cp)__cp('本体開始');
 'use strict';
 /* 保存領域が使えない環境（ファイルビューア等）でも止まらないようにする */
 var __safeStorage = (function(){
@@ -292,12 +289,9 @@ var __safeStorage = (function(){
             removeItem:function(k){delete mem[k];}};
   }
 })();
-if(window.__cp)__cp('保存OK');
 /* ===== データ ===== */
 var GRADES = ['小1','小2','小3','小4','小5','小6','中1','中2','中3'];
-if(window.__cp)__cp('データ前');
 var kanjiData = (typeof KANJI_FALLBACK !== 'undefined') ? KANJI_FALLBACK.slice() : [];
-if(window.__cp)__cp('データ取得');
 var dataSource = '内蔵データ';
 function normalizeRows(rows){
   return rows.map(function(r){
@@ -305,8 +299,7 @@ function normalizeRows(rows){
     return r;
   }).filter(function(r){return r && r.word && r.reading;});
 }
-kanjiData = normalizeRows(kanjiData); if(window.__cp)__cp('データOK');
-function loadFromSheet(){
+kanjiData = normalizeRows(kanjiData); function loadFromSheet(){
   if (typeof google === 'undefined' || !google.script || !google.script.run) { updateDataNote(); return; }
   google.script.run.withSuccessHandler(function(res){
     if (res && res.ok && res.rows && res.rows.length >= 8) {
@@ -383,8 +376,7 @@ if (!gradeSelect.children.length){
     gradeSelect.appendChild(o);
   });
 }
-gradeSelect.value = sel.grade; if(window.__cp)__cp('学年OK');
-gradeSelect.onchange = function(){
+gradeSelect.value = sel.grade; gradeSelect.onchange = function(){
   sel.grade = this.value; refreshChips(); saveSel();
 };
 function renderGradeCounts(){
@@ -1345,7 +1337,6 @@ function endGame(win){
       google.script.run.withFailureHandler(function(){}).logKanjiStats(name, entries);
   }
 }
-if(window.__cp)__cp('ボタン設定中');
 document.getElementById('optionBtn').onclick = function(){
   document.getElementById('settingsPanel').classList.toggle('open');
 };
@@ -1364,7 +1355,6 @@ document.getElementById('quitBtn').onclick = function(){
 };
 draw();
 requestAnimationFrame(loop);
-if(window.__cp){var b=document.getElementById('errBox');if(b)b.style.display='none';}
 </script>
 <script>
 var __IMG = {"logo": ["data:image/png;base64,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",
